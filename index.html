@@ -270,9 +270,7 @@
       scale="3.509 3.509 3.509"
       rotation="0 -32.675 0"
       position="-13.628 28.778 -3.481"
-      sound="src: #cancionfinn"
-      event-set__enter="_event: mouseenter; _target: #pensamiento; visible: true"
-      event-set__leave="_event: mouseleave; _target: #pensamiento; visible: false">
+      sound="src: #cancionfinn">
     </a-gltf-model>
 
     <!-- PORTAL -->
@@ -405,6 +403,13 @@
       activatePortal(getPortalAtCenter());
     });
 
+    /* ¿Está sonando de verdad? (soundComp.isPlaying NO sirve: en A-Frame también
+       indica que el componente está activo, y lo está desde que carga la página,
+       así que el primer toque "apagaba" una canción que no sonaba.) */
+    function estaSonando(soundComp) {
+      return soundComp.pool.children.some(function (a) { return a.isPlaying; });
+    }
+
     /* ── MÚSICA DE FINN: ALTERNAR CON CLIC ──
        Un clic la enciende, otro clic la apaga. Independiente de Marceline. */
     var finn = document.getElementById('finn');
@@ -412,7 +417,7 @@
       finn.addEventListener('click', function () {
         var soundComp = finn.components.sound;
         if (!soundComp) return;
-        if (soundComp.isPlaying) {
+        if (estaSonando(soundComp)) {
           soundComp.pauseSound();
         } else {
           soundComp.playSound();
@@ -427,7 +432,7 @@
       marceline.addEventListener('click', function () {
         var soundComp = marceline.components.sound;
         if (!soundComp) return;
-        if (soundComp.isPlaying) {
+        if (estaSonando(soundComp)) {
           soundComp.pauseSound();
         } else {
           soundComp.playSound();
