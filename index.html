@@ -413,16 +413,50 @@
     /* ── MÚSICA DE FINN: ALTERNAR CON CLIC ──
        Un clic la enciende, otro clic la apaga. Independiente de Marceline. */
     var finn = document.getElementById('finn');
+    var ultimoToqueFinn = 0;
+    function alternarFinn() {
+      // el clic de la mira y el toque a través de la casa pueden llegar juntos: solo cuenta uno
+      if (performance.now() - ultimoToqueFinn < 400) return;
+      ultimoToqueFinn = performance.now();
+      var soundComp = finn.components.sound;
+      if (!soundComp) return;
+      if (estaSonando(soundComp)) {
+        soundComp.pauseSound();
+      } else {
+        soundComp.playSound();
+      }
+    }
     if (finn) {
-      finn.addEventListener('click', function () {
-        var soundComp = finn.components.sound;
-        if (!soundComp) return;
-        if (estaSonando(soundComp)) {
-          soundComp.pauseSound();
-        } else {
-          soundComp.playSound();
-        }
-      });
+      finn.addEventListener('click', alternarFinn);
+
+      /* Finn está arriba, en lo alto de la casa del árbol (≈30 m). Desde el suelo
+         la casa y las ramas se interponen y la mira se queda en ellas. Por eso un
+         TOQUE con la mira sobre Finn vale aunque haya algo delante. */
+      var escenaFinn = document.querySelector('a-scene');
+      var rayoFinn = new THREE.Raycaster();
+      function miraSobreFinn() {
+        var cam = document.getElementById('camera').getObject3D('camera');
+        if (!cam || !finn.object3D) return false;
+        rayoFinn.setFromCamera({ x: 0, y: 0 }, cam);
+        rayoFinn.far = 120;
+        return rayoFinn.intersectObject(finn.object3D, true).length > 0;
+      }
+      function prepararToqueFinn() {
+        var canvas = escenaFinn.canvas, ini = null;
+        // un toque es pulsar y soltar casi sin arrastrar (arrastrar sirve para mirar)
+        canvas.addEventListener('touchstart', function (e) {
+          var t = e.changedTouches[0]; ini = t ? { x: t.clientX, y: t.clientY, t: performance.now() } : null;
+        }, { passive: true });
+        canvas.addEventListener('touchend', function (e) {
+          var t = e.changedTouches[0];
+          if (!ini || !t) return;
+          var corto = performance.now() - ini.t < 500 && Math.hypot(t.clientX - ini.x, t.clientY - ini.y) < 12;
+          ini = null;
+          if (corto && miraSobreFinn()) alternarFinn();
+        }, { passive: true });
+        canvas.addEventListener('mouseup', function () { if (miraSobreFinn()) alternarFinn(); });
+      }
+      if (escenaFinn.hasLoaded) prepararToqueFinn(); else escenaFinn.addEventListener('loaded', prepararToqueFinn);
     }
 
     /* ── MÚSICA DE MARCELINE: ALTERNAR CON CLIC ──
