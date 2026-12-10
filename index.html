@@ -270,7 +270,7 @@
       scale="3.509 3.509 3.509"
       rotation="0 -32.675 0"
       position="-13.628 28.778 -3.481"
-      sound="src: #cancionfinn">
+      sound="src: #cancionfinn; positional: true; distanceModel: linear; refDistance: 4; maxDistance: 22; volume: 1.2">
     </a-gltf-model>
 
     <!-- PORTAL -->
@@ -429,9 +429,11 @@
     if (finn) {
       finn.addEventListener('click', alternarFinn);
 
-      /* Finn está arriba, en lo alto de la casa del árbol (≈30 m). Desde el suelo
-         la casa y las ramas se interponen y la mira se queda en ellas. Por eso un
-         TOQUE con la mira sobre Finn vale aunque haya algo delante. */
+      /* Finn está arriba, en lo alto de la casa del árbol (≈30 m): hay que SUBIR
+         con ▲ hasta él para activarlo. Su música sale de él: se oye bien a su
+         lado y se apaga al alejarse (a 22 m ya no se oye).
+         Si alguien lo toca desde abajo (la casa o las ramas tapan la mira),
+         sale un aviso para que suba. */
       var escenaFinn = document.querySelector('a-scene');
       var rayoFinn = new THREE.Raycaster();
       function miraSobreFinn() {
@@ -440,6 +442,12 @@
         rayoFinn.setFromCamera({ x: 0, y: 0 }, cam);
         rayoFinn.far = 120;
         return rayoFinn.intersectObject(finn.object3D, true).length > 0;
+      }
+      function avisarSiLejos() {
+        // la mira apunta a Finn, pero algo hay delante: el clic no le llega
+        var cursor = document.querySelector('a-cursor'), rc = cursor && cursor.components.raycaster;
+        var primero = rc && rc.intersectedEls[0];
+        if (primero !== finn && miraSobreFinn()) showToast('Sube con ▲ hasta Finn para escuchar su música');
       }
       function prepararToqueFinn() {
         var canvas = escenaFinn.canvas, ini = null;
@@ -452,9 +460,9 @@
           if (!ini || !t) return;
           var corto = performance.now() - ini.t < 500 && Math.hypot(t.clientX - ini.x, t.clientY - ini.y) < 12;
           ini = null;
-          if (corto && miraSobreFinn()) alternarFinn();
+          if (corto) avisarSiLejos();
         }, { passive: true });
-        canvas.addEventListener('mouseup', function () { if (miraSobreFinn()) alternarFinn(); });
+        canvas.addEventListener('mouseup', avisarSiLejos);
       }
       if (escenaFinn.hasLoaded) prepararToqueFinn(); else escenaFinn.addEventListener('loaded', prepararToqueFinn);
     }
